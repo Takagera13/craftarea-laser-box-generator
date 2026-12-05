@@ -1,0 +1,24 @@
+<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>Laser Box Generator · Craftarea</title><style>body{background:#edf4f8;color:#142b3b;font:16px/1.55 system-ui}main{background:white;max-width:740px;margin:2rem auto;padding:1.4rem;border-radius:14px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}label,input{display:block}input,button{box-sizing:border-box;width:100%;padding:.6rem;font:inherit}button{background:#075b75;color:white;border:0;border-radius:6px}button:disabled{opacity:.5}#preview svg{width:100%;height:auto;background:#f5faff;border:1px solid #adbfcc}</style></head><body><main><h1>ლაზერული ყუთის გენერატორი</h1><p>ოთხი კედელი თითისებრი კუთხეებით და ჩასაწებებელი ძირი. ყველა ზომა მილიმეტრებშია. / Five SVG cut panels for a simple open-top storage box.</p><form id="form"><label>გარე სიგანე / Width<input id="w" type="number" min="20" max="1200" step="any" value="120" required></label><label>გარე სიღრმე / Depth<input id="d" type="number" min="20" max="1200" step="any" value="90" required></label><label>გარე სიმაღლე / Height<input id="h" type="number" min="15" max="800" step="any" value="60" required></label><label>მასალის გაზომილი სისქე / Material thickness<input id="t" type="number" min="1" max="24" step="any" value="3" required></label><label>სეგმენტები თითო კუთხეზე / Corner segments<input id="n" type="number" min="3" max="31" step="1" value="7" required></label><button>გენერაცია / Generate</button></form><p id="status" role="status"></p><div id="preview" aria-label="SVG preview"></div><button id="download" type="button" disabled>SVG-ის ჩამოტვირთვა / Download SVG</button><p>Kerf კომპენსაცია არ არის. ჯერ საცდელი კუთხე გაჭერი ნარჩენზე და პროგრამაში გადაამოწმე მასშტაბი და ფურცელზე განლაგება. / No kerf compensation. Cut a test joint and confirm scale and sheet layout first.</p><footer><a href="https://www.craftarea.ge/ka" target="_blank" rel="noopener noreferrer">შექმნილია Craftarea-ს მიერ / Made by Craftarea</a></footer></main><script>
+function calculate({w,d,h,t,n}){
+ if(![w,d,h,t,n].every(Number.isFinite)||!Number.isInteger(n)||n<3||n>31||w<=2*t||d<=2*t||t<=0||h/n<1.5*t)throw Error('შეამცირე სეგმენტები ან გადაამოწმე ზომები. / Reduce the segment count or check dimensions.');
+ const wall=(l,full)=>{
+  const a=i=>(i%2===0)===full?0:t, z=i=>h*i/n,p=[[a(0),0],[l-a(0),0]];
+  for(let i=0;i<n;i++){p.push([l-a(i),z(i+1)]);if(i+1<n)p.push([l-a(i+1),z(i+1)]);}
+  p.push([a(n-1),h]);
+  for(let i=n-1;i>=0;i--){p.push([a(i),z(i)]);if(i>0)p.push([a(i-1),z(i)]);}
+  if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop();
+  return p;
+ };
+ const B=[[0,0],[w-2*t,0],[w-2*t,d-2*t],[0,d-2*t]];
+ const sw=2*Math.max(w,d)+15,sh=2*h+d-2*t+20;
+ const parts=[[5,5,wall(w,true)],[w+10,5,wall(w,true)],[5,h+10,wall(d,false)],[d+10,h+10,wall(d,false)],[5,2*h+15,B]];
+ const f=x=>Number(x.toFixed(6)),ps=parts.map(([x,y,p])=>'<polygon points="'+p.map(([a,b])=>f(a+x)+','+f(b+y)).join(' ')+'"/>').join('');
+ return {parts,sw,sh,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+f(sw)+'mm" height="'+f(sh)+'mm" viewBox="0 0 '+f(sw)+' '+f(sh)+'"><g fill="none" stroke="#ff0000" stroke-width=".1">'+ps+'</g></svg>'};
+}
+const q=id=>document.getElementById(id),form=q('form'),button=q('download');let data='';
+function update(){try{const v=id=>q(id).valueAsNumber,g=calculate({w:v('w'),d:v('d'),h:v('h'),t:v('t'),n:v('n')});data=g.svg;q('preview').innerHTML=data;q('status').textContent='5 პანელი / 5 panels · '+Number(g.sw.toFixed(2))+' × '+Number(g.sh.toFixed(2))+' mm';button.disabled=false;}catch(e){data='';q('preview').textContent='';q('status').textContent=e.message;button.disabled=true;}}
+form.addEventListener('submit',e=>{e.preventDefault();update()});
+form.addEventListener('input',()=>{data='';button.disabled=true;q('status').textContent='ხელახლა დააჭირე გენერაციას. / Generate again to apply changes.';});
+button.addEventListener('click',()=>{if(!data)return;const u=URL.createObjectURL(new Blob([data],{type:'image/svg+xml'})),a=document.createElement('a');a.href=u;a.download='craftarea-box-panels.svg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+update();
+</script></body></html>
